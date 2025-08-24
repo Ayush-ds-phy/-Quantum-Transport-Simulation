@@ -1,0 +1,72 @@
+import numpy as np
+from scipy.integrate import simpson
+import matplotlib.pyplot as plt
+import pandas as pd 
+n=25
+df=pd.read_csv("Ge25")
+df1= pd.read_csv("Ge25_0.8")
+df2= pd.read_csv("Ge25_1")
+E= df['E_val']
+T= df['T_val']
+E1= df1['E_val']
+T1= df1['T_val']
+E2= df2['E_val']
+T2= df2['T_val']
+
+print(df.head())
+
+v = np.arange( 0,4.01,0.01)
+I = []
+h=6.626e-34
+e=1.602e-19
+for V in v:
+    us = V / 2.0
+    ud = -V / 2.0
+
+    T_window = []
+    E_window = []
+
+    for i in range(len(E)):
+        if ud <= E[i] <= us:
+            T_window.append(T[i])
+            E_window.append(E[i])
+
+    if len(E_window) >= 3:
+        integral = simpson(T_window, E_window)
+    else:
+        integral = 0
+
+    current = (2 * e / h) * integral  # Include physical constants
+    I.append(current)
+H=np.zeros((n,n),dtype=np.float64)
+for i in range (n):
+    for j in range (n):
+        if(i==j):
+            H[i,j]=0
+        elif(abs(i-j)==1):
+            H[i,j]=1
+print()
+print("----Hamiltonian Matrix----")
+for row in H:
+    print(*row)
+
+print()
+eigenvalues, eigenvectors =np.linalg.eig(H)
+X=[]
+
+#for i in eigenvalues:   
+    #plt.axvline(x=i, ymin=0, ymax=1, color='red')
+
+plt.plot(E,T, color='blue', label= 'Ts=Td=0.6')
+plt.plot(E1,T1, color='orange',label= 'Ts=Td=0.8')
+plt.plot(E2,T2, color='green',label= 'Ts=Td=1.0')
+plt.title(f"T(E) vs E, t=1, t0=2, tsd=0.8")
+plt.xlabel("Energy (E)")
+plt.ylabel("Transmission Probability")
+plt.legend()
+'''plt.plot(v, I, label="I-V Curve")
+plt.xlabel("Voltage (V)")
+plt.ylabel("Current (A)")
+plt.title("I-V Curve using T(E)")'''
+plt.grid(True)
+plt.show()

@@ -1,0 +1,61 @@
+from sympy import symbols, Eq, solve
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+
+t=1
+t0=2
+tsd=0.6
+n=25
+
+c=[]
+eqn=[]
+j=0
+i=0
+e0=0
+
+while i<n:
+    s=str(i)
+    c.append("c"+s)
+    i+=1
+c.append("r")
+c.append("tt")
+while j<len(c):
+    s=str(j)
+    eqn.append("eq"+s)
+    j+=1
+
+T_values=[]
+R_values=[] # Changed variable name to avoid conflict
+s=" ".join(c)
+c = symbols(s,dict=True)
+E=np.arange(-4.50,4.50,0.001)
+
+print("Variables :",s)
+print("Equations :",eqn)
+for i in E:
+    e=i
+    k=np.arccos((e)/(2*t0))
+
+    eqn[0]=Eq(t*c[1] + tsd*(1+c[-2]),  (e)*c[0])
+    for j in range(1,n-1):
+        eqn[j]=Eq(t*c[j+1]+t*c[j-1],e*c[j])
+    eqn[n-1] = Eq(t*c[n-2] + tsd*c[-1]*(np.exp(1j*k)), (e)*c[n-1])
+    eqn[n]=Eq(tsd*c[0] + t0*(np.exp(-1j*k)+c[-2]*np.exp(1j*k)) , (e)*(1+c[-2]) )
+    eqn[n+1] = Eq(tsd*c[-3] + t0*c[-1]*np.exp(2j*k),(e)*c[-1]*np.exp(1j*k))
+    solution= solve(eqn,c,dict=True)
+    l=list(solution)
+    tt_value=l[0][c[-1]]
+    rr_values=l[0][c[-2]]
+    prob=abs(tt_value)**2
+    reflection=abs(rr_values)**2
+    R_values.append(reflection)
+    T_values.append(prob)
+data= pd.DataFrame({'E_val': E, 'T_val': T_values, 'R_val': R_values})
+data.to_csv("Ge25_0.8", index=False)
+plt.plot(E,T_values)
+plt.title(f"T(E) vs E, t={t}, t0={t0}, tsd={tsd}")
+plt.xlabel("Energy (E)")
+plt.ylabel("Transmission Probability")
+plt.grid(True)  
+plt.show()
